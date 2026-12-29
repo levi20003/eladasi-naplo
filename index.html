@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<title>Eladási napló</title>
+<meta name="description" content="Adókalkulátor és eladási napló használt holmit árulóknak: Vinted, Jófogás, Marketplace és más piacterek egy helyen.">
+<link rel="icon" href="app/icon.svg">
+<meta name="claude:search" content="Magyar nyelvű adókalkulátor használt holmik online eladásához és az Eladási napló alkalmazás nyitóoldala. A látogató kiszámolja a becsült adóját és a 600 ezer forintos határt, megnézi az árakat, és kipróbálja a naplót. Fehér oldal zöld eredménysávval; Vinted adókalkulátor, eladásnyilvántartó.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="site.css"></head><body>
+<header><div class="in"><b>Eladási napló</b><span style="display:flex;gap:20px"><a href="#arak">Árak</a><a href="app/">Megnyitás</a></span></div></header>
+<main>
+<div class="in top"><h1>Kell-e adóznod az eladásaid után?</h1><p>Írd be, mennyi használt holmit adtál el idén a Vinteden, a Jófogáson, a Marketplace-en és máshol összesen. A 2026-os szabályokkal számolunk.</p></div>
+<div class="calc">
+<form id="calc" aria-label="Adókalkulátor" novalidate>
+<fieldset><legend>Miért adod el ezeket?</legend>
+<label class="opt"><input type="radio" name="mode" id="m-own" value="own" checked><span><b>A saját holmimtól válok meg</b>Alkalmanként, nem haszonért vettem.</span></label>
+<label class="opt"><input type="radio" name="mode" id="m-biz" value="biz"><span><b>Azért veszem, hogy továbbadjam</b>Rendszeresen, haszonért.</span></label></fieldset>
+<div class="field"><label for="rev">Éves bevétel</label><span class="hint" id="h-rev">Minden platform együtt, a készpénz is.</span><div class="unit"><input type="text" inputmode="numeric" id="rev" value="900 000" autocomplete="off" aria-describedby="h-rev"><span>Ft</span></div><div class="err" id="e-rev" hidden></div></div>
+<div class="field"><label for="cost">Igazolható költség</label><span class="hint" id="h-cost">Vételár és postaköltség, amiről van bizonylatod.</span><div class="unit"><input type="text" inputmode="numeric" id="cost" value="500 000" autocomplete="off" aria-describedby="h-cost"><span>Ft</span></div><div class="err" id="e-cost" hidden></div></div>
+<div class="field"><label for="nop">Bevétel, amelynél nem igazolható a vételár</label><span class="hint" id="h-nop">Az éves bevételből ennyi. Ha mindenről van bizonylatod, hagyd nullán.</span><div class="unit"><input type="text" inputmode="numeric" id="nop" value="0" autocomplete="off" aria-describedby="h-nop"><span>Ft</span></div><div class="err" id="e-nop" hidden></div></div>
+<div class="field"><label for="cnt">Eladott darabok a legtöbbet használt platformon</label><div class="unit"><input type="text" inputmode="numeric" id="cnt" value="24" autocomplete="off"><span>db</span></div><div class="err" id="e-cnt" hidden></div></div>
+<div class="field"><label for="plat">Bevétel ugyanezen a platformon</label><div class="unit"><input type="text" inputmode="numeric" id="plat" value="600 000" autocomplete="off"><span>Ft</span></div><div class="err" id="e-plat" hidden></div></div>
+<p class="small" style="margin-top:14px">A beírt számok példák, írd át őket a sajátodra. Semmit nem küldünk el belőlük.</p>
+</form>
+<div class="res"><h2 id="head" role="status"></h2><div><span id="lab">Becsült adó</span><div class="big" id="tax"></div></div><p id="why"></p><p id="todo"></p><dl id="steps"></dl><div class="lim" id="lim"></div></div>
+</div>
+<div class="in"><p class="small" style="padding-top:14px">A 2000 eurót 367 forintos árfolyammal, kerekítve 734&nbsp;000 forintnak vettük. Ez becslés, nem adótanácsadás.</p></div>
+
+<section><div class="in two">
+<div><h2>A napló egész évben számol helyetted</h2><p style="margin-top:16px">A kalkulátor egyszeri kép. Az Eladási naplóba eladásonként írod be, mit mennyiért vettél és adtál el, és mindig látod, mennyi a hasznod és hol tartasz a határokhoz képest.</p>
+<ul><li>Vinted, Jófogás, Marketplace és minden más piactér egy helyen</li><li>Beszerzési ár, készlet és valódi haszon, postaköltséggel</li><li>Fénykép a bizonylatról, hogy a vételárat igazolni tudd</li><li>Éves összesítő Excelben, nyomtatva vagy PDF-ben</li></ul><p style="margin-top:22px"><a class="cta" href="app/?proba=1">Kipróbálom regisztráció nélkül</a></p></div>
+<div><div class="log"><div class="sum"><span>Haszon decemberben</span><strong id="lsum"></strong></div><div id="log"></div></div><p class="small" style="margin-top:8px">Mintaadatok.</p></div>
+</div></section>
+
+<section class="mist" id="arak"><div class="in"><h2>Árak</h2><p style="margin-top:12px" id="trial"></p>
+<div class="plans"><div class="plan"><b>Magánszemély, havi</b><span class="price">990&nbsp;Ft</span>havonta, bármikor lemondható</div><div class="plan"><b>Magánszemély, éves</b><span class="price">9&nbsp;900&nbsp;Ft</span>évente, két hónappal olcsóbb</div><div class="plan"><b>Vállalkozás</b><span class="price">2&nbsp;990&nbsp;Ft</span>havonta, több felhasználó közös naplója</div></div>
+<p style="margin-top:22px"><a class="cta" id="start" href="app/?proba=1">Kipróbálom regisztráció nélkül</a></p>
+<p class="small" style="margin-top:14px" id="note"></p></div></section>
+
+<section><div class="in"><h2 style="margin-bottom:24px">Így számolunk</h2>
+<details open><summary>Mikor nem kell adózni?</summary><p>Ha az összes eladásod éves bevétele legfeljebb 600&nbsp;000&nbsp;Ft, nem kell adót fizetned és bevallanod sem. Minden eladott ingóság beleszámít, egy autó is. Ha saját holmit adsz el, 600&nbsp;000&nbsp;Ft felett is adómentes az első 200&nbsp;000&nbsp;Ft jövedelem.</p></details>
+<details><summary>Mi történik, ha nincs meg a bizonylat?</summary><p>Ha a vételár nem állapítható meg, a bevétel 25 százaléka számít jövedelemnek. Ennél a résznél más költséget nem vonhatsz le.</p></details>
+<details><summary>Mi más, ha haszonért adsz el?</summary><p>A NAV szerint a tartós vagy rendszeres, haszonszerző árusítás gazdasági tevékenység. Ehhez adószám, valamint számla vagy nyugta kell. A 600&nbsp;000&nbsp;Ft-os bevételi határ itt is él, a 200&nbsp;000&nbsp;Ft-os jövedelmi viszont nem. Az eredmény után szja-t és szociális hozzájárulási adót kell fizetni. Ezt a kalkulátor nem számolja ki, mert a pontos összeg a helyzetedtől függ, ezért kérdezz könyvelőt. Egyéni vállalkozóra (átalányadó, kata) más szabályok vonatkoznak.</p></details>
+<details><summary>Mit jelent a 30 eladás és a 2000 euró?</summary><p>Ha egy platformon egy évben eléred a 30 eladást, vagy 2000 euró fölé jutsz, a platform jelenti az adataidat az adóhatóságnak. Ettől még nem biztos, hogy adóznod kell.</p></details>
+<details><summary>Források</summary><ul>
+<li><a href="https://nav.gov.hu/Elethelyzetek-adozasa/vagyonugyek/A-megunt-holmik-eladasa">NAV: A megunt holmik eladása</a></li>
+<li><a href="https://nav.gov.hu/ugyfeliranytu/nezzen-utana/tudjon_rola/Hasznaltcikk_ertekesitese_maganszemelykent">NAV: Használtcikk értékesítése magánszemélyként</a></li>
+<li><a href="https://www.penzcentrum.hu/vallalkozas/20261218/igy-lesz-eszrevetlenul-masodallas-a-vinted-adozas-szempontjabol-nem-mindegy-mit-es-hogyan-adsz-el-vagy-veszel-1210822">Pénzcentrum, 2026. december 18.</a></li>
+<li><a href="https://www.zaol.hu/helyi-kozelet/2026/11/vinted-nav-adomentes-uzletszeru-arusitas">ZAOL, 2026. november</a></li></ul></details>
+</div></section>
+</main>
+<footer class="in"><p class="small">A kalkulátor tájékoztat, nem ad adótanácsot. Döntés előtt kérdezz könyvelőt vagy a NAV-ot. </p><p class="small" id="seller"></p><p class="small foot"><a href="aszf.html">ÁSZF</a><a href="adatkezeles.html">Adatkezelés</a><a href="elallas.html">Elállás a szerződéstől</a></p></footer>
+<script src="config.js"></script><script src="legal.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),nb=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u00a0'),ft=n=>nb(n)+'\u00a0Ft';
+const LIMIT=600000,FREE=200000,EUR=734000;
+function taxFor({mode,rev,cost,nop}){
+  const proven=rev-nop,income=Math.max(0,proven-cost)+nop*.25;
+  if(rev<=LIMIT)return{free:true,income,base:0,tax:0};
+  if(mode==='own'){const base=Math.max(0,income-FREE);return{income,base,tax:Math.round(base*.15)}}
+  return{income,tax:null};
+}
+window.taxFor=taxFor;
+const ids=['rev','cost','nop','cnt','plat'];
+const parse=s=>{s=s.replace(/[\s.\u00a0]/g,'');return s===''?0:/^\d{1,9}$/.test(s)?+s:NaN};
+const err=(i,m)=>{const e=$('e-'+i),d=$(i);e.hidden=!m;e.textContent=m?'Hiba: '+m:'';d.setAttribute('aria-invalid',!!m);const b=($('h-'+i)?'h-'+i:'')+(m?' e-'+i:'');b.trim()?d.setAttribute('aria-describedby',b.trim()):d.removeAttribute('aria-describedby')};
+function calc(show){
+  const v={mode:$('m-biz').checked?'biz':'own'};let bad='';
+  for(const i of ids){v[i]=parse($(i).value);let m='';
+    if(Number.isNaN(v[i]))m='csak egész számot írj be.';
+    else if(i==='nop'&&v.nop>v.rev)m='ez nem lehet több az éves bevételnél.';
+    else if(i==='plat'&&v.plat>v.rev)m='ez nem lehet több az éves bevételnél.';
+    if(m)bad=bad||m;if(!m||show)err(i,m)}
+  const steps=a=>$('steps').innerHTML=a.map(([k,x])=>`<div><dt>${k}</dt><dd>${x}</dd></div>`).join('');
+  if(bad){$('head').textContent='Javítsd ki a hibás mezőt';$('tax').textContent='–';$('why').textContent='Az egyik beírt szám nem jó: '+bad;$('todo').textContent='';steps([]);$('lim').innerHTML='';return}
+  const r=taxFor(v),biz=v.mode==='biz';
+  $('tax').textContent=r.tax===null?'Könyvelő kell':ft(r.tax);$('lab').textContent=r.tax===null?'Pontos adó':'Becsült adó';
+  $('head').textContent=r.free?'Most nem kell adóznod':biz?'Be kell vallanod az eladásaidat':r.tax?'Adót kell fizetned':'Nem kell adót fizetned';
+  $('why').textContent=r.free?`Az éves bevételed nem több 600\u00a0000 forintnál, ezért be sem kell vallanod.`:
+    biz?'A bevételed több 600\u00a0000 forintnál, és haszonért adsz el. Ilyenkor a 200\u00a0000 forintos jövedelmi mentesség nem jár.':
+    r.tax?'A bevételed több 600\u00a0000 forintnál, a jövedelmed pedig 200\u00a0000 forintnál.':'A jövedelmed nem több 200\u00a0000 forintnál, ezért adómentes.';
+  $('todo').textContent=biz?(r.free?'Adószám és számla vagy nyugta így is kell.':'Adószám és számla vagy nyugta kell. Az adót szja és szociális hozzájárulási adó adja, az összeget számoltasd ki könyvelővel.'):r.tax?'A 2026-os eladásokat 2027. május 20-ig kell bevallanod, és addig kell befizetned az adót.':'';
+  steps(r.free?[['Bevétel',ft(v.rev)],['Ennyi fér még az adómentes határba',ft(LIMIT-v.rev)]]:biz?[['Bevétel',ft(v.rev)],['Jövedelem',ft(r.income)]]:[['Jövedelem',ft(r.income)],['Ebből adómentes',ft(Math.min(FREE,r.income))],['Adózik, 15%',ft(r.base)]]);
+  const L=[['Adómentes bevétel',v.rev,LIMIT,ft,v.rev>LIMIT,'az év minden eladása'],['Eladások száma egy platformon',v.cnt,30,n=>nb(n)+'\u00a0db',v.cnt>=30,'30-tól jelent a platform'],['Bevétel egy platformon',v.plat,EUR,ft,v.plat>EUR,'2000 euró felett jelent a platform']];
+  $('lim').innerHTML=L.map(([t,a,m,f,o,n])=>`<div class="${o?'over':''}"><h3>${t}</h3><div class="bar"><i style="width:${Math.min(100,a/m*100)}%"></i></div><strong>${f(a)} / ${f(m)}</strong><p>${o?'Átlépted. ':''}${n[0].toUpperCase()+n.slice(1)}.</p></div>`).join('');
+}
+$('calc').addEventListener('input',()=>calc(false));
+$('calc').addEventListener('change',()=>calc(true));
+$('calc').addEventListener('submit',e=>e.preventDefault());
+for(const i of ids)$(i).addEventListener('blur',()=>{const n=parse($(i).value);if(!Number.isNaN(n))$(i).value=nb(n);calc(true)});
+const S=[['Téli kabát','Vinted',4500,9900,0],['Kávéfőző','Jófogás',12000,18500,0],['Társasjáték','Marketplace',3000,5500,0],['Futócipő','Vinted',8000,14900,1200]];
+$('log').innerHTML=S.map(([n,p,b,s,c])=>`<div class="row"><span>${n}</span><b>+${ft(s-b-c)}</b><span>${p}${c?', posta '+ft(c):''}</span><span>${nb(b)} → ${ft(s)}</span></div>`).join('');
+$('lsum').textContent=ft(S.reduce((t,[,,b,s,c])=>t+s-b-c,0));
+const live=window.CFG.live;
+$('trial').textContent=live?'14 napig minden funkció ingyenes, bankkártya nélkül. Utána csak akkor fizetsz, ha előfizetsz.':'Az előfizetés hamarosan indul. Addig a naplót ingyen használhatod, az adataid a saját készülékeden maradnak.';
+$('note').textContent=live?'Az előfizetés magától megújul, bármikor lemondhatod. 14 napon belül indoklás nélkül elállhatsz.':'Ezek a tervezett árak.';
+if(live){$('start').href='app/';$('start').textContent='Ingyenes próba indítása'}
+calc(false);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>

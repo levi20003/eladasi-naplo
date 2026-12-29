@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><title>Elállás a szerződéstől</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="app/icon.svg"><link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="site.css"></head><body>
+<header><div class="in"><b>Eladási napló</b><a href="./">Kezdőlap</a></div></header>
+<main class="in legal"><h1>Elállás a szerződéstől</h1><p style="margin-top:12px">Az előfizetéstől 14 napon belül indoklás nélkül elállhatsz. Belépés nem kell hozzá.</p>
+<form id="wf" novalidate style="max-width:560px">
+<div class="field"><label for="w-name">Név</label><input type="text" id="w-name" autocomplete="name" maxlength="120" required><div class="err" id="w-name-e" hidden>Hiba: írd be a neved.</div></div>
+<div class="field"><label for="w-mail">E-mail-cím</label><span class="hint" id="w-h">Erre küldjük a visszaigazolást.</span><input type="email" id="w-mail" autocomplete="email" maxlength="254" required aria-describedby="w-h"><div class="err" id="w-mail-e" hidden>Hiba: írj be egy teljes e-mail-címet.</div></div>
+<div class="field"><label for="w-ref">Melyik szerződéstől állsz el?</label><span class="hint">A számla száma, vagy a fiókod e-mail-címe és a csomag neve.</span><input type="text" id="w-ref" maxlength="200" required><div class="err" id="w-ref-e" hidden>Hiba: add meg, melyik előfizetésről van szó.</div></div>
+<p style="margin-top:20px"><button type="submit" id="w-go">Elállás a szerződéstől</button></p></form>
+<div id="conf" hidden tabindex="-1"><h2>Ellenőrizd, mielőtt elküldöd</h2><p id="sum" style="overflow-wrap:anywhere"></p><p style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px"><button type="button" id="w-ok">Elállás megerősítése</button><button type="button" id="w-back">Vissza</button></p></div>
+<p id="w-out" role="status" style="margin-top:20px;font-weight:600;overflow-wrap:anywhere"></p></main>
+<script src="config.js"></script><script src="legal.js"></script><script src="elallas.js"></script></body></html>
