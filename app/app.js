@@ -178,7 +178,7 @@ function edit(it) {
   <div class="acts" id="ask" hidden><p id="ask-t"><b>Bezárod mentés nélkül? A beírt adatok elvesznek.</b></p><button type="button" class="bad" id="toss">Eldobom</button><button type="button" id="stay">Folytatom</button></div>
   <div class="acts" id="ends">${ro ? '' : '<button class="go" id="save">Mentés</button>'}${!isNew && (!ro || meta.role === 'owner') ? '<button type="button" class="bad" id="del">Törlés</button>' : ''}</div></form>`;
   const g = id => $('#' + id), sold = () => dlg.querySelector('[name=st]:checked').value === 'sold';
-  let drop = false;
+  let drop = false, pic;
   const shot = src => g('shot').innerHTML = src ? `<img class="shot" alt="A bizonylat fényképe" src="${esc(src)}">${ro ? '' : '<button type="button" class="link" id="noshot">Kép törlése</button>'}` : '';
   if (it.receipt_path) store.receipt(it.receipt_path).then(shot).catch(() => { g('shot').textContent = 'A képet most nem sikerült betölteni.'; });
   const calc = () => {
@@ -198,7 +198,10 @@ function edit(it) {
   const ids = ['i-name', 'i-sell', 'i-sdate', 'i-buy', 'i-bdate', 'i-cost'];
   dlg.oninput = e => { calc(); if (e.target.getAttribute('aria-invalid') === 'true') check(e.target.id); };
   ids.forEach(id => g(id).addEventListener('blur', () => { if (g(id).value) { const n = num(g(id).value); if (/sell|buy|cost/.test(id) && g(id).type !== 'date' && n != null && !Number.isNaN(n)) g(id).value = nb(n); check(id); } }));
-  g('i-photo').onchange = () => { const p = g('i-photo').files[0]; if (p) { drop = false; g('i-proof').checked = true; shot(URL.createObjectURL(p)); } };
+  g('i-photo').onchange = () => { const p = g('i-photo').files[0]; if (!p) return;
+    drop = false; g('i-proof').checked = true; const mine = pic = hold(p), now = () => pic === mine && g('i-photo')?.files.length;
+    mine.then(b => now() && shot(URL.createObjectURL(b)), e => { if (now()) g('shot').textContent = e.message; });
+  };
   if (g('i-scan')) g('i-scan').onchange = async () => {
     const file = g('i-scan').files[0]; if (!file) return;
     const say = t => { if (g('scanout')) g('scanout').textContent = t; };
@@ -221,7 +224,7 @@ function edit(it) {
     e.preventDefault();
     const wrong = ids.filter(check); if (wrong.length) return g(wrong[0]).focus();
     busy(g('save'), async () => {
-      const file = g('i-photo').files[0], s = sold();
+      const file = g('i-photo').files.length ? await pic : null, s = sold();
       const { sample, ...was } = it, row = { ...was, name: g('i-name').value.trim(), status: s ? 'sold' : 'stock', platform: s ? g('i-shop').value : '', sell_price: s ? num(g('i-sell').value) : null, sell_date: s ? g('i-sdate').value : null,
         buy_price: num(g('i-buy').value) ?? 0, buy_date: g('i-bdate').value || null, costs: num(g('i-cost').value) ?? 0, proof: g('i-proof').checked, note: g('i-note').value.trim(), receipt_path: drop ? null : it.receipt_path ?? null };
       const again = force; force = false; g('ef-e').hidden = g('fix').hidden = true;
@@ -260,6 +263,13 @@ dlg.addEventListener('close', () => {
   dlg.innerHTML = ''; dlg.oninput = dlg.onclick = null; if (opener?.isConnected) opener.focus();
 });
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
+// A kiválasztott képet rögtön a memóriába olvassuk, mert a telefon később már nem mindig adja oda.
+async function hold(file) {
+  for (let n = 0; ; n++) {
+    try { return new Blob([await file.arrayBuffer()], { type: file.type }); }
+    catch (e) { console.error(e); if (n === 4) throw Error('Ezt a képet nem sikerült beolvasni. Válaszd ki újra.'); await new Promise(ok => setTimeout(ok, 250)); }
+  }
+}
 async function shrink(file) {
   let img; try { img = await createImageBitmap(file); } catch { throw Error('Ezt a képet nem tudjuk megnyitni. JPG vagy PNG képet válassz.'); }
   const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });

@@ -69,15 +69,16 @@ await t('fényképezés a kamerával, a kép a tételhez kerül', async () => {
 });
 await t('kép választása a galériából', async () => {
   raw('push', 'www/app/icon-512.png', '/sdcard/Pictures/bizonylat.png'); sh('content call --uri content://media --method scan_file --arg /sdcard/Pictures/bizonylat.png || am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/bizonylat.png');
-  await fresh('naplo'); await p.click('#new'); await p.fill('#i-name', 'Galéria'); await p.fill('#i-sell', '1000'); await p.click('#more summary');
+  // Többször egymás után, azonnali mentéssel: a frissen kiválasztott képet a telefon nem mindig adja oda elsőre.
+  await p.evaluate(() => { window.meres = []; document.addEventListener('change', async e => { if (e.target.id !== 'i-photo') return; const f = e.target.files[0], o = {}; meres.push(o); await Promise.all([f.arrayBuffer().then(() => o.beolvas = 'ok', x => o.beolvas = x.name), createImageBitmap(f).then(() => o.kibont = 'ok', x => o.kibont = x.name)]); }, true); });
+  for (let k = 1; k <= 8; k++) { const name = 'Galéria ' + k;
+  await fresh('naplo'); await p.click('#new'); await p.fill('#i-name', name); await p.fill('#i-sell', '1000'); await p.click('#more summary');
   const b = await p.locator('#i-photo').evaluate(e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + 60, y: r.y + r.height / 2, d: devicePixelRatio }; }); const top = +(nodes().find(n => n.class === 'android.webkit.WebView')?.bounds.match(/\d+/g)[1] ?? 0);
   sh(`input tap ${Math.round(b.x * b.d)} ${Math.round(b.y * b.d + top)}`); await away(); await wait(2500); shot('14-galeria');
   await tap(/^bizonylat\.png|^Photo taken|^Media taken|icon_thumb|image_view|thumbnail/i); if (front() !== PKG) { const ok = find(/^(done|add.*|select|open)$/i); if (ok) await tap(/^(done|add.*|select|open)$/i); }
-  await ours(); await p.waitForSelector('#shot img'); console.log('MERES', await p.evaluate(async () => {
-    const f = document.querySelector('#i-photo').files[0], out = { type: f.type, size: f.size, name: f.name, mod: f.lastModified }, tr = async (k, g) => { try { const r = await g(); out[k] = r?.width ?? r?.byteLength ?? r?.length ?? 'ok'; } catch (e) { out[k] = e.name + ': ' + e.message; } };
-    await tr('bitmap', () => createImageBitmap(f)); await tr('buffer', () => f.arrayBuffer()); await tr('slice', () => f.slice(0, f.size).arrayBuffer()); await tr('fetch', async () => (await fetch(URL.createObjectURL(f))).arrayBuffer());
-    await tr('img', async () => { const i = new Image(); i.src = URL.createObjectURL(f); await i.decode(); return i; });
-    await tr('memBitmap', async () => createImageBitmap(new Blob([await f.arrayBuffer()], { type: f.type }))); await tr('fetchBitmap', async () => createImageBitmap(await (await fetch(URL.createObjectURL(f))).blob())); return JSON.stringify(out); })); await p.click('#save'); await closed(); assert.match((await db()).items.find(i => i.name === 'Galéria').receipt_path, /^data:image\/jpeg/);
+  await ours(); await p.waitForSelector('#shot img'); await p.click('#save'); await closed(); assert.match((await db()).items.find(i => i.name === name).receipt_path, /^data:image\/jpeg/);
+  }
+  console.log('     közvetlen olvasás:', await p.evaluate(() => JSON.stringify(meres)));
 });
 await t('sötét mód: a rendszersávok és az app színe egyezik', async () => { await fresh('naplo'); sh('cmd uimode night yes'); await wait(1500); shot('15-sotet'); assert.equal(await p.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), true); sh('cmd uimode night no'); await wait(1000); });
 if (RELEASE) await t('frissítés a kiadási változatra: elindul, az adatok megmaradnak', async () => { await wait(3000); raw('install', '-r', RELEASE); start(); await until(() => find(/Kabát/), 'korábbi tétel a frissített appban'); shot('16-kiadas'); assert.doesNotMatch(sh(`dumpsys package ${PKG}`), /flags=\[[^\]]*DEBUGGABLE/); });
