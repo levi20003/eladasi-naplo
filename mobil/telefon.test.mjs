@@ -21,7 +21,7 @@ const attach = async () => { const w = await until(() => { const pid = +sh(`pido
 const db = () => p.evaluate(k => JSON.parse(localStorage.getItem(k)) ?? {}, KEY), toast = re => until(async () => re.test(await p.locator('#toast').innerText()), `üzenet ${re}`);
 const go = h => p.click(`nav a[href="#${h}"]`), closed = () => p.waitForFunction(() => !document.querySelector('#dlg').open);
 let bad = 0;
-async function t(name, f) { try { await f(); console.log('ok  ', name); } catch (e) { bad++; console.log('HIBA', name, '\n', e.message.slice(0, 900)); try { shot('hiba-' + bad); console.log('  előtérben:', front(), '| látszik:', nodes().map(n => n.text || n['content-desc']).filter(Boolean).slice(0, 25).join(' | ')); } catch {} } }
+async function t(name, f) { try { await f(); console.log('ok  ', name); } catch (e) { bad++; console.log('HIBA', name, '\n', e.message.slice(0, 900)); try { shot('hiba-' + bad); console.log('  előtérben:', front(), '| látszik:', nodes().map(n => n.text || n['content-desc']).filter(Boolean).slice(0, 25).join(' | ')); for (let n = 0; n < 4 && front() !== PKG; n++) await back(); start(); } catch {} } }
 
 sh('settings put system screen_off_timeout 1800000'); raw('install', '-r', APK); sh(`pm clear ${PKG}`);
 sh('cmd connectivity airplane-mode enable');
@@ -56,8 +56,8 @@ await t('nyomtatás: megnyílik a rendszer nyomtatóablaka', async () => { await
 await t('minden adat törlése, majd visszatöltés a mentésből', async () => {
   await go('fiok'); await p.click('[data-do=wipe]'); await p.click('[data-do=wipe]'); await p.click('[data-k=own]'); await go('fiok'); assert.equal((await db()).items?.length ?? 0, 0);
   await p.click('[data-do=restore]'); await away(); await wait(1500); shot('09-fajlvalaszto');
-  if (!find(/eladasi-naplo-mentes/)) { await tap(/Show roots/i); await tap(/^Downloads$/); }
-  await tap(/eladasi-naplo-mentes/); await ours(); await until(async () => (await db()).items?.[0]?.name === 'Kabát', 'visszatöltött tétel'); assert.match(await p.innerText('#bout'), /1 tétel visszajött/); shot('10-visszatoltve');
+  if (!find(/^eladasi-naplo-mentes/)) { await tap(/Show roots/i); await tap(/^Downloads$/); }
+  await tap(/^eladasi-naplo-mentes/); await ours(); await until(async () => (await db()).items?.[0]?.name === 'Kabát', 'visszatöltött tétel'); assert.match(await p.innerText('#bout'), /1 tétel visszajött/); shot('10-visszatoltve');
 });
 await t('fényképezés a kamerával, a kép a tételhez kerül', async () => {
   await go('naplo'); await p.click('#new'); await p.fill('#i-name', 'Fotós'); await p.fill('#i-sell', '1000'); await p.click('#more summary'); await p.locator('[data-do=camera]').scrollIntoViewIfNeeded(); shot('11-foto-gomb'); await p.click('[data-do=camera]'); await away();
@@ -70,7 +70,7 @@ await t('kép választása a galériából', async () => {
   await p.click('#new'); await p.fill('#i-name', 'Galéria'); await p.fill('#i-sell', '1000'); await p.click('#more summary');
   const b = await p.locator('#i-photo').evaluate(e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + 60, y: r.y + r.height / 2, d: devicePixelRatio }; }); const top = +(nodes().find(n => n.class === 'android.webkit.WebView')?.bounds.match(/\d+/g)[1] ?? 0);
   sh(`input tap ${Math.round(b.x * b.d)} ${Math.round(b.y * b.d + top)}`); await away(); await wait(2500); shot('14-galeria');
-  await tap(/bizonylat\.png|^Photo taken|^Media taken|icon_thumb|image_view|thumbnail/i); if (front() !== PKG) { const ok = find(/^(done|add.*|select|open)$/i); if (ok) await tap(/^(done|add.*|select|open)$/i); }
+  await tap(/^bizonylat\.png|^Photo taken|^Media taken|icon_thumb|image_view|thumbnail/i); if (front() !== PKG) { const ok = find(/^(done|add.*|select|open)$/i); if (ok) await tap(/^(done|add.*|select|open)$/i); }
   await ours(); await p.waitForSelector('#shot img'); await p.click('#save'); await closed(); assert.match((await db()).items.find(i => i.name === 'Galéria').receipt_path, /^data:image\/jpeg/);
 });
 await t('sötét mód: a rendszersávok és az app színe egyezik', async () => { sh('cmd uimode night yes'); await wait(1500); shot('15-sotet'); assert.equal(await p.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), true); sh('cmd uimode night no'); await wait(1000); });
