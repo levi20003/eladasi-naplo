@@ -32,15 +32,19 @@ Deno.serve(async (req) => {
 
     if (action === "delete_account") {
       if (live && !sub.cancel_at_period_end) throw new Fail("Előbb mondd le az előfizetésedet, utána törölheted a fiókot.", 409);
-      if (own) for (;;) {
-        const { data: files, error } = await db.storage.from("receipts").list(own.id, { limit: 100 });
-        if (error) throw error;
-        if (!files.length) break;
-        const { error: e } = await db.storage.from("receipts").remove(files.map((f) => `${own.id}/${f.name}`));
-        if (e) throw e;
-      }
+      // Előbb a fiók, utána a képek: ha a fióktörlés hibázik, semmi nem vész el.
       const { error } = await db.auth.admin.deleteUser(user.id);
       if (error) throw error;
+      if (own) try {
+        for (;;) {
+          const { data: files, error } = await db.storage.from("receipts").list(own.id, { limit: 100 });
+          if (error) throw error;
+          if (!files.length) break;
+          const { data: gone, error: e } = await db.storage.from("receipts").remove(files.map((f) => `${own.id}/${f.name}`));
+          if (e) throw e;
+          if (!gone?.length) throw new Error("no file removed");
+        }
+      } catch (e) { console.error("KEZI TORLES KELL, bizonylatkepek mappaja:", own.id, e); }
       return json({ ok: true });
     }
 

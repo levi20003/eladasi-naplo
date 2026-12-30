@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="site.css"></head><body>
 <header><div class="in"><b>Eladási napló</b><span style="display:flex;gap:20px"><a href="#arak">Árak</a><a href="app/">Megnyitás</a></span></div></header>
 <main>
-<div class="in top"><h1>Kell-e adóznod az eladásaid után?</h1><p>Írd be, mennyi használt holmit adtál el idén a Vinteden, a Jófogáson, a Marketplace-en és máshol összesen. A 2026-os szabályokkal számolunk.</p></div>
+<div class="in top"><h1>Kell-e adóznod az eladásaid után?</h1><p>Írd be, mennyi használt holmit adtál el 2026-ban a Vinteden, a Jófogáson, a Marketplace-en és máshol összesen. A 2026-os szabályokkal számolunk.</p></div>
 <div class="calc">
 <form id="calc" aria-label="Adókalkulátor" novalidate>
 <fieldset><legend>Miért adod el ezeket?</legend>
@@ -38,7 +38,7 @@
 
 <section><div class="in"><h2 style="margin-bottom:24px">Így számolunk</h2>
 <details open><summary>Mikor nem kell adózni?</summary><p>Ha az összes eladásod éves bevétele legfeljebb 600&nbsp;000&nbsp;Ft, nem kell adót fizetned és bevallanod sem. Minden eladott ingóság beleszámít, egy autó is. Ha saját holmit adsz el, 600&nbsp;000&nbsp;Ft felett is adómentes az első 200&nbsp;000&nbsp;Ft jövedelem.</p></details>
-<details><summary>Mi történik, ha nincs meg a bizonylat?</summary><p>Ha a vételár nem állapítható meg, a bevétel 25 százaléka számít jövedelemnek. Ennél a résznél más költséget nem vonhatsz le.</p></details>
+<details><summary>Mi történik, ha nincs meg a bizonylat?</summary><p>Az ilyen eladásokra külön szabály vonatkozik. Amíg ezt nem tudjuk hivatalos forrással igazolni, 600&nbsp;000&nbsp;Ft bevétel felett nem írunk adóösszeget. Kérdezd meg a könyvelődet vagy a NAV-ot.</p></details>
 <details><summary>Mi más, ha haszonért adsz el?</summary><p>A NAV szerint a tartós vagy rendszeres, haszonszerző árusítás gazdasági tevékenység. Ehhez adószám, valamint számla vagy nyugta kell. A 600&nbsp;000&nbsp;Ft-os bevételi határ itt is él, a 200&nbsp;000&nbsp;Ft-os jövedelmi viszont nem. Az eredmény után szja-t és szociális hozzájárulási adót kell fizetni. Ezt a kalkulátor nem számolja ki, mert a pontos összeg a helyzetedtől függ, ezért kérdezz könyvelőt. Egyéni vállalkozóra (átalányadó, kata) más szabályok vonatkoznak.</p></details>
 <details><summary>Mit jelent a 30 eladás és a 2000 euró?</summary><p>Ha egy platformon egy évben eléred a 30 eladást, vagy 2000 euró fölé jutsz, a platform jelenti az adataidat az adóhatóságnak. Ettől még nem biztos, hogy adóznod kell.</p></details>
 <details><summary>Források</summary><ul>
@@ -50,38 +50,39 @@
 </main>
 <footer class="in"><p class="small">A kalkulátor tájékoztat, nem ad adótanácsot. Döntés előtt kérdezz könyvelőt vagy a NAV-ot. </p><p class="small" id="seller"></p><p class="small foot"><a href="aszf.html">ÁSZF</a><a href="adatkezeles.html">Adatkezelés</a><a href="elallas.html">Elállás a szerződéstől</a></p></footer>
 <script src="config.js"></script><script src="legal.js"></script>
-<script>
+<script type="module">
+import { RULES, estimate } from './app/tax.js';
+import { num } from './app/num.js';
 {
 const $=i=>document.getElementById(i),nb=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u00a0'),ft=n=>nb(n)+'\u00a0Ft';
-const LIMIT=600000,FREE=200000,EUR=734000;
+const YEAR=2026,R=RULES[YEAR],LIMIT=R.revenueLimit,FREE=R.incomeFree,EUR=R.platformRevenue;
+// Ugyanaz a számítás, mint az appban. Itt csak összegek vannak: ha a költség több a bevételnél, biztosan volt veszteséges eladás.
 function taxFor({mode,rev,cost,nop}){
-  const proven=rev-nop,income=Math.max(0,proven-cost)+nop*.25;
-  if(rev<=LIMIT)return{free:true,income,base:0,tax:0};
-  if(mode==='own'){const base=Math.max(0,income-FREE);return{income,base,tax:Math.round(base*.15)}}
-  return{income,tax:null};
+  const net=rev-nop-cost;
+  return estimate({year:YEAR,kind:mode,revenue:rev,low:Math.max(0,net),high:(net<0?rev-nop:net)+nop,unproven:nop>0});
 }
-window.taxFor=taxFor;
 const ids=['rev','cost','nop','cnt','plat'];
-const parse=s=>{s=s.replace(/[\s.\u00a0]/g,'');return s===''?0:/^\d{1,9}$/.test(s)?+s:NaN};
+const parse=s=>num(s)??0;
 const err=(i,m)=>{const e=$('e-'+i),d=$(i);e.hidden=!m;e.textContent=m?'Hiba: '+m:'';d.setAttribute('aria-invalid',!!m);const b=($('h-'+i)?'h-'+i:'')+(m?' e-'+i:'');b.trim()?d.setAttribute('aria-describedby',b.trim()):d.removeAttribute('aria-describedby')};
 function calc(show){
   const v={mode:$('m-biz').checked?'biz':'own'};let bad='';
   for(const i of ids){v[i]=parse($(i).value);let m='';
-    if(Number.isNaN(v[i]))m='csak egész számot írj be.';
+    if(Number.isNaN(v[i]))m='egész számot írj be, tizedesek nélkül, legfeljebb 100 000 000-t.';
     else if(i==='nop'&&v.nop>v.rev)m='ez nem lehet több az éves bevételnél.';
     else if(i==='plat'&&v.plat>v.rev)m='ez nem lehet több az éves bevételnél.';
     if(m)bad=bad||m;if(!m||show)err(i,m)}
   const steps=a=>$('steps').innerHTML=a.map(([k,x])=>`<div><dt>${k}</dt><dd>${x}</dd></div>`).join('');
   if(bad){$('head').textContent='Javítsd ki a hibás mezőt';$('tax').textContent='–';$('why').textContent='Az egyik beírt szám nem jó: '+bad;$('todo').textContent='';steps([]);$('lim').innerHTML='';return}
-  const r=taxFor(v),biz=v.mode==='biz';
+  const r=taxFor(v),biz=v.mode==='biz',open=!biz&&r.tax===null;
   $('tax').textContent=r.tax===null?'Könyvelő kell':ft(r.tax);$('lab').textContent=r.tax===null?'Pontos adó':'Becsült adó';
-  $('head').textContent=r.free?'Most nem kell adóznod':biz?'Be kell vallanod az eladásaidat':r.tax?'Adót kell fizetned':'Nem kell adót fizetned';
+  $('head').textContent=r.free?'Most nem kell adóznod':open?'Ezt könyvelővel nézesd meg':biz?'Be kell vallanod az eladásaidat':r.tax?'Adót kell fizetned':'Nem kell adót fizetned';
   $('why').textContent=r.free?`Az éves bevételed nem több 600\u00a0000 forintnál, ezért be sem kell vallanod.`:
     biz?'A bevételed több 600\u00a0000 forintnál, és haszonért adsz el. Ilyenkor a 200\u00a0000 forintos jövedelmi mentesség nem jár.':
+    open?(r.why==='proof'?'A bevételed több 600\u00a0000 forintnál, és van olyan eladásod, amelynél nem igazolható a vételár. Erre külön szabály vonatkozik, ezért összeget nem írunk.':'A költséged több, mint a bevételed, tehát volt veszteséges eladásod. Nem tudtuk hivatalos forrással igazolni, hogy ez csökkenti-e a többi eladás adóját, ezért összeget nem írunk.'):
     r.tax?'A bevételed több 600\u00a0000 forintnál, a jövedelmed pedig 200\u00a0000 forintnál.':'A jövedelmed nem több 200\u00a0000 forintnál, ezért adómentes.';
-  $('todo').textContent=biz?(r.free?'Adószám és számla vagy nyugta így is kell.':'Adószám és számla vagy nyugta kell. Az adót szja és szociális hozzájárulási adó adja, az összeget számoltasd ki könyvelővel.'):r.tax?'A 2026-os eladásokat 2027. május 20-ig kell bevallanod, és addig kell befizetned az adót.':'';
-  steps(r.free?[['Bevétel',ft(v.rev)],['Ennyi fér még az adómentes határba',ft(LIMIT-v.rev)]]:biz?[['Bevétel',ft(v.rev)],['Jövedelem',ft(r.income)]]:[['Jövedelem',ft(r.income)],['Ebből adómentes',ft(Math.min(FREE,r.income))],['Adózik, 15%',ft(r.base)]]);
-  const L=[['Adómentes bevétel',v.rev,LIMIT,ft,v.rev>LIMIT,'az év minden eladása'],['Eladások száma egy platformon',v.cnt,30,n=>nb(n)+'\u00a0db',v.cnt>=30,'30-tól jelent a platform'],['Bevétel egy platformon',v.plat,EUR,ft,v.plat>EUR,'2000 euró felett jelent a platform']];
+  $('todo').textContent=biz?(r.free?'Adószám és számla vagy nyugta így is kell.':'Adószám és számla vagy nyugta kell. Az adót szja és szociális hozzájárulási adó adja, az összeget számoltasd ki könyvelővel.'):r.tax?'A bevallás és a befizetés határideje '+R.due+' Ha volt veszteséges eladásod, az eredmény eltérhet.':r.free||open?'':'Ha volt veszteséges eladásod, az eredmény eltérhet.';
+  steps(r.free?[['Bevétel',ft(v.rev)],['Ennyi fér még az adómentes határba',ft(LIMIT-v.rev)]]:biz||r.income===null?[['Bevétel',ft(v.rev)],['Igazolt költség',ft(v.cost)]]:[['Jövedelem',ft(r.income)],['Ebből adómentes',ft(Math.min(FREE,r.income))],['Adózik, 15%',ft(r.base)]]);
+  const L=[['Adómentes bevétel',v.rev,LIMIT,ft,v.rev>LIMIT,'az év minden eladása'],['Eladások száma egy platformon',v.cnt,R.salesLimit,n=>nb(n)+'\u00a0db',v.cnt>=R.salesLimit,'30-tól jelent a platform'],['Bevétel egy platformon',v.plat,EUR,ft,v.plat>EUR,'2000 euró felett jelent a platform']];
   $('lim').innerHTML=L.map(([t,a,m,f,o,n])=>`<div class="${o?'over':''}"><h3>${t}</h3><div class="bar"><i style="width:${Math.min(100,a/m*100)}%"></i></div><strong>${f(a)} / ${f(m)}</strong><p>${o?'Átlépted. ':''}${n[0].toUpperCase()+n.slice(1)}.</p></div>`).join('');
 }
 $('calc').addEventListener('input',()=>calc(false));
@@ -94,6 +95,7 @@ $('lsum').textContent=ft(S.reduce((t,[,,b,s,c])=>t+s-b-c,0));
 const live=window.CFG.live;
 $('trial').textContent=live?'14 napig minden funkció ingyenes, bankkártya nélkül. Utána csak akkor fizetsz, ha előfizetsz.':'Az előfizetés hamarosan indul. Addig a naplót ingyen használhatod, az adataid a saját készülékeden maradnak.';
 $('note').textContent=live?'Az előfizetés magától megújul, bármikor lemondhatod. 14 napon belül indoklás nélkül elállhatsz.':'Ezek a tervezett árak.';
+for(const x of document.querySelectorAll('[name=mode]'))x.addEventListener('change',()=>document.querySelectorAll('a[href^="app/"]').forEach(a=>{const u=new URL(a.href);u.searchParams.set('cel',x.value);a.href=u}));
 if(live){$('start').href='app/';$('start').textContent='Ingyenes próba indítása'}
 calc(false);
 }
