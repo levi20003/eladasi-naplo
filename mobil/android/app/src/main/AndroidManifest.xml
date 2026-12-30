@@ -34,6 +34,13 @@
         </provider>
     </application>
 
+    <!-- Enélkül az Android 11-től az app nem látja a kamerát, és a Fényképezés gomb a galériát nyitná meg. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

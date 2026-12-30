@@ -17,7 +17,9 @@ const start = () => sh(`am start -W -n ${PKG}/.MainActivity`);
 
 const [device] = await _android.devices(); device.setDefaultTimeout(30000); let p;
 // Újraindítás után a régi folyamat ablaka még egy ideig látszik, ezért a folyamat száma alapján választunk.
-const attach = async () => { const w = await until(() => { const pid = +sh(`pidof ${PKG}`); return device.webViews().find(x => x.pid() === pid); }, 'az app webnézete'); p = await w.page(); p.setDefaultTimeout(15000); };
+const attach = async () => { const w = await until(() => { const pid = +sh(`pidof ${PKG}`); return device.webViews().find(x => x.pid() === pid); }, 'az app webnézete'); p = await w.page(); p.setDefaultTimeout(15000); await p.emulateMedia({ colorScheme: null }); };
+// Nyitva maradt űrlap ne buktassa el a következő próbát.
+const fresh = async h => { await p.evaluate(() => { document.querySelector('#toss')?.click(); }); await closed(); await go(h); };
 const db = () => p.evaluate(k => JSON.parse(localStorage.getItem(k)) ?? {}, KEY), toast = re => until(async () => re.test(await p.locator('#toast').innerText()), `üzenet ${re}`);
 const go = h => p.click(`nav a[href="#${h}"]`), closed = () => p.waitForFunction(() => !document.querySelector('#dlg').open);
 let bad = 0;
@@ -60,19 +62,19 @@ await t('minden adat törlése, majd visszatöltés a mentésből', async () => 
   await tap(/^eladasi-naplo-mentes/); await ours(); await until(async () => (await db()).items?.[0]?.name === 'Kabát', 'visszatöltött tétel'); assert.match(await p.innerText('#bout'), /1 tétel visszajött/); shot('10-visszatoltve');
 });
 await t('fényképezés a kamerával, a kép a tételhez kerül', async () => {
-  await go('naplo'); await p.click('#new'); await p.fill('#i-name', 'Fotós'); await p.fill('#i-sell', '1000'); await p.click('#more summary'); await p.locator('[data-do=camera]').scrollIntoViewIfNeeded(); shot('11-foto-gomb'); await p.click('[data-do=camera]'); await away();
+  await fresh('naplo'); await p.click('#new'); await p.fill('#i-name', 'Fotós'); await p.fill('#i-sell', '1000'); await p.click('#more summary'); await p.locator('[data-do=camera]').scrollIntoViewIfNeeded(); shot('11-foto-gomb'); await p.click('[data-do=camera]'); await away();
   await until(async () => { if (find(/shutter/i)) return true; const n = find(/^(next|allow|while using the app|ok|got it|no thanks|deny)$/i); if (n) await tap(/^(next|allow|while using the app|ok|got it|no thanks|deny)$/i); return false; }, 'exponáló gomb', 45000); shot('12-kamera');
   await tap(/shutter/i); await tap(/done|confirm|retake_ok|^ok$/i, 30000); await ours(); await p.waitForSelector('#shot img'); await wait(800); shot('13-kep'); await p.click('#save'); await closed();
   assert.match((await db()).items.find(i => i.name === 'Fotós').receipt_path, /^data:image\/jpeg/);
 });
 await t('kép választása a galériából', async () => {
   raw('push', 'www/app/icon-512.png', '/sdcard/Pictures/bizonylat.png'); sh('content call --uri content://media --method scan_file --arg /sdcard/Pictures/bizonylat.png || am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/bizonylat.png');
-  await p.click('#new'); await p.fill('#i-name', 'Galéria'); await p.fill('#i-sell', '1000'); await p.click('#more summary');
+  await fresh('naplo'); await p.click('#new'); await p.fill('#i-name', 'Galéria'); await p.fill('#i-sell', '1000'); await p.click('#more summary');
   const b = await p.locator('#i-photo').evaluate(e => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + 60, y: r.y + r.height / 2, d: devicePixelRatio }; }); const top = +(nodes().find(n => n.class === 'android.webkit.WebView')?.bounds.match(/\d+/g)[1] ?? 0);
   sh(`input tap ${Math.round(b.x * b.d)} ${Math.round(b.y * b.d + top)}`); await away(); await wait(2500); shot('14-galeria');
   await tap(/^bizonylat\.png|^Photo taken|^Media taken|icon_thumb|image_view|thumbnail/i); if (front() !== PKG) { const ok = find(/^(done|add.*|select|open)$/i); if (ok) await tap(/^(done|add.*|select|open)$/i); }
   await ours(); await p.waitForSelector('#shot img'); await p.click('#save'); await closed(); assert.match((await db()).items.find(i => i.name === 'Galéria').receipt_path, /^data:image\/jpeg/);
 });
-await t('sötét mód: a rendszersávok és az app színe egyezik', async () => { sh('cmd uimode night yes'); await wait(1500); shot('15-sotet'); assert.equal(await p.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), true); sh('cmd uimode night no'); await wait(1000); });
+await t('sötét mód: a rendszersávok és az app színe egyezik', async () => { await fresh('naplo'); sh('cmd uimode night yes'); await wait(1500); shot('15-sotet'); assert.equal(await p.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), true); sh('cmd uimode night no'); await wait(1000); });
 if (RELEASE) await t('frissítés a kiadási változatra: elindul, az adatok megmaradnak', async () => { await wait(3000); raw('install', '-r', RELEASE); start(); await until(() => find(/Kabát/), 'korábbi tétel a frissített appban'); shot('16-kiadas'); assert.doesNotMatch(sh(`dumpsys package ${PKG}`), /flags=\[[^\]]*DEBUGGABLE/); });
 sh('cmd connectivity airplane-mode disable'); await device.close(); console.log(bad ? `${bad} hiba` : 'A telefonos próba rendben.'); process.exit(bad ? 1 : 0);
