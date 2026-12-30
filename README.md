@@ -6,6 +6,7 @@ Napló használt holmit árulóknak: eladások, készlet, bizonylatok, adóhatá
 |---|---|
 | `index.html`, `aszf.html`, `adatkezeles.html`, `elallas.html` | Nyitóoldal kalkulátorral, jogi oldalak |
 | `app/` | Az alkalmazás (telepíthető weboldal, fordítási lépés nélkül) |
+| `mobil/` | Az androidos app: a fenti fájlokat csomagolja be, saját másolata nincs belőlük |
 | `supabase/` | Adatbázis és a három szerveroldali függvény: `api`, `stripe-webhook`, `scan` |
 | `config.js` | Kapcsolók, nyilvános kulcs, eladói adatok |
 
@@ -18,6 +19,18 @@ Napló használt holmit árulóknak: eladások, készlet, bizonylatok, adóhatá
 3. Stripe webhook: `checkout.session.completed` és `customer.subscription.*` események.
 4. Supabase Auth: saját SMTP, a weboldal címe a Site URL és a Redirect URLs között, jelszó legalább 10 karakter.
 5. `config.js`: eladói adatok, majd `live: true`. A képről rögzítéshez `ai: true`.
+
+## Androidos app
+
+A `mobil/` Capacitorral csomagolja be az `app/` fájljait, ezért nem kell hozzá weboldal vagy domain. A fájlmentést és a nyomtatást a `TelefonPlugin.java` végzi, mert a beágyazott böngésző nem tudja.
+
+1. Új kiadás előtt emeld a `versionCode` értékét a `mobil/android/app/build.gradle` fájlban.
+2. Az `Android` munkafolyamat lefordítja, emulátoron kipróbálja, és az aláíratlan csomagot az `android-kesz` ágra teszi.
+3. Aláírás a tárolón kívül: `zipalign -p 4 alairatlan.apk igazitott.apk`, majd `apksigner sign --ks <kulcs> --out eladasi-naplo.apk igazitott.apk`.
+
+Az aláíró kulcs nem kerülhet a tárolóba. Ha elvész, a meglévő telepítéseket nem lehet többé frissíteni.
+
+Helyben: `cd mobil && npm ci && npm run sync && cd android && ./gradlew assembleDebug` (Node 24, Java 21, Android SDK 37).
 
 ## Adószabályok
 

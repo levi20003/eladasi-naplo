@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zold">#00a862</color>
+    <!-- Az app.css --bg értéke, hogy a rendszersávok mögött ne legyen más szín. -->
+    <color name="hatter">#ffffff</color>
+</resources>
