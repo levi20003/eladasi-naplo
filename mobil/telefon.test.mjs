@@ -16,7 +16,8 @@ const away = () => until(() => front() !== PKG, 'rendszerablak előtérben');
 const start = () => sh(`am start -W -n ${PKG}/.MainActivity`);
 
 const [device] = await _android.devices(); device.setDefaultTimeout(30000); let p;
-const attach = async () => { p = await (await device.webView({ pkg: PKG })).page(); p.setDefaultTimeout(15000); };
+// Újraindítás után a régi folyamat ablaka még egy ideig látszik, ezért a folyamat száma alapján választunk.
+const attach = async () => { const w = await until(() => { const pid = +sh(`pidof ${PKG}`); return device.webViews().find(x => x.pid() === pid); }, 'az app webnézete'); p = await w.page(); p.setDefaultTimeout(15000); };
 const db = () => p.evaluate(k => JSON.parse(localStorage.getItem(k)) ?? {}, KEY), toast = re => until(async () => re.test(await p.locator('#toast').innerText()), `üzenet ${re}`);
 const go = h => p.click(`nav a[href="#${h}"]`), closed = () => p.waitForFunction(() => !document.querySelector('#dlg').open);
 let bad = 0;
