@@ -1,5 +1,5 @@
 import { profit, summary } from './tax.js';
-import { LocalStore, CloudStore, Conflict } from './store.js';
+import { LocalStore, CloudStore, Conflict, toDataUrl } from './store.js';
 import { parseBackup } from './merge.js';
 import { num } from './num.js';
 import { xlsx } from './xlsx.js';
@@ -14,6 +14,9 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const day = s => s ? s.replaceAll('-', '.\u00a0') + '.' : '';
 const PLAN = { month: ['Magánszemély, havi', '990 Ft', 'havonta'], year: ['Magánszemély, éves', '9 900 Ft', 'évente'], biz: ['Vállalkozás', '2 990 Ft', 'havonta'] };
 const pref = (k, v) => { try { return v === undefined ? localStorage.getItem('en-' + k) : v === null ? localStorage.removeItem('en-' + k) : localStorage.setItem('en-' + k, v); } catch { return null; } };
+
+// Az androidos appban (mobil/) a fájlmentést és a nyomtatást a telefon végzi, mert a beágyazott böngésző nem tudja.
+const phone = window.Capacitor?.isNativePlatform?.() ? (method, options = {}, plugin = 'Telefon') => window.Capacitor.nativePromise(plugin, method, options) : null;
 
 let sb, store, meta, items = [], trash = [], year = +today().slice(0, 4), find = '', shop = '', opener;
 const params = new URLSearchParams(location.search);
@@ -128,7 +131,7 @@ function ev() {
   <p class="small" style="margin-top:20px">${biz || s.tax == null ? 'Tájékoztató kimutatás, nem adóbevallás.' : `Becslés a ${year}. évi szabályok alapján, magánszemély alkalmi eladásaira. A szabályokat ${day(s.rules.checked)} ellenőriztük. Nem adótanácsadás.`}${s.rules ? ' A 2000 eurót 367 Ft-os árfolyammal vettük.' : ''}</p>`;
   $('#who').textContent = `${meta.name}, ${year}`;
 }
-const SAVE = more => `<div class="acts"><button data-do="backup">Biztonsági mentés</button>${meta.plan ? '<button data-do="restore">Mentés visszatöltése</button>' : ''}${more}</div><p id="bout" class="small" role="status" style="margin-top:10px"></p><input type="file" id="bfile" accept="application/json,.json" aria-label="Biztonsági mentés fájlja" hidden>`;
+const SAVE = more => `<div class="acts"><button data-do="backup">Biztonsági mentés</button>${meta.plan ? '<button data-do="restore">Mentés visszatöltése</button>' : ''}${more}</div><p id="bout" class="small" role="status" style="margin-top:10px"></p><input type="file" id="bfile" ${phone ? '' : 'accept="application/json,.json" '}aria-label="Biztonsági mentés fájlja" hidden>`;
 function fiok() {
   const own = meta.role === 'owner', s = meta.sub, live = s && ['active', 'trialing', 'past_due'].includes(s.status), saved = !store.local && LOCAL.read().items?.filter(i => !isSample(i)).length;
   const until = d => day(new Date(d).toLocaleDateString('sv'));
@@ -169,13 +172,13 @@ function edit(it) {
   <label class="opt" style="margin-top:12px"><input type="checkbox" id="i-proof" ${it.proof ? 'checked' : ''}><span>Tudom igazolni, mennyiért vettem</span></label>
   <details class="more" id="more"${it.buy_date || it.receipt_path || it.note ? ' open' : ''}><summary>További adatok: vétel napja, bizonylat, megjegyzés</summary>
   ${f('i-bdate', 'Vétel napja', it.buy_date, `type="date" max="${today()}"`)}
-  <div class="field"><label for="i-photo">Bizonylat fényképe</label><input type="file" id="i-photo" accept="image/*"><div id="shot"></div></div>
+  <div class="field"><label for="i-photo">Bizonylat fényképe</label><input type="file" id="i-photo" accept="image/*">${phone ? '<button type="button" class="link" data-do="camera">Fényképezés most</button>' : ''}<div id="shot"></div></div>
   <div class="field"><label for="i-note">Megjegyzés</label><textarea id="i-note" rows="2" maxlength="500">${esc(it.note)}</textarea></div></details></fieldset>
   <p class="prev" id="prev"></p><div class="err" id="ef-e" role="alert" tabindex="-1" hidden></div><div class="acts" id="fix" hidden></div>
   <div class="acts" id="ask" hidden><p id="ask-t"><b>Bezárod mentés nélkül? A beírt adatok elvesznek.</b></p><button type="button" class="bad" id="toss">Eldobom</button><button type="button" id="stay">Folytatom</button></div>
   <div class="acts" id="ends">${ro ? '' : '<button class="go" id="save">Mentés</button>'}${!isNew && (!ro || meta.role === 'owner') ? '<button type="button" class="bad" id="del">Törlés</button>' : ''}</div></form>`;
   const g = id => $('#' + id), sold = () => dlg.querySelector('[name=st]:checked').value === 'sold';
-  let drop = false;
+  let drop = false, pic;
   const shot = src => g('shot').innerHTML = src ? `<img class="shot" alt="A bizonylat fényképe" src="${esc(src)}">${ro ? '' : '<button type="button" class="link" id="noshot">Kép törlése</button>'}` : '';
   if (it.receipt_path) store.receipt(it.receipt_path).then(shot).catch(() => { g('shot').textContent = 'A képet most nem sikerült betölteni.'; });
   const calc = () => {
@@ -195,7 +198,10 @@ function edit(it) {
   const ids = ['i-name', 'i-sell', 'i-sdate', 'i-buy', 'i-bdate', 'i-cost'];
   dlg.oninput = e => { calc(); if (e.target.getAttribute('aria-invalid') === 'true') check(e.target.id); };
   ids.forEach(id => g(id).addEventListener('blur', () => { if (g(id).value) { const n = num(g(id).value); if (/sell|buy|cost/.test(id) && g(id).type !== 'date' && n != null && !Number.isNaN(n)) g(id).value = nb(n); check(id); } }));
-  g('i-photo').onchange = () => { const p = g('i-photo').files[0]; if (p) { drop = false; g('i-proof').checked = true; shot(URL.createObjectURL(p)); } };
+  g('i-photo').onchange = () => { const p = g('i-photo').files[0]; if (!p) return;
+    drop = false; g('i-proof').checked = true; const mine = pic = hold(p), now = () => pic === mine && g('i-photo')?.files.length;
+    mine.then(b => now() && shot(URL.createObjectURL(b)), e => { if (now()) g('shot').textContent = e.message; });
+  };
   if (g('i-scan')) g('i-scan').onchange = async () => {
     const file = g('i-scan').files[0]; if (!file) return;
     const say = t => { if (g('scanout')) g('scanout').textContent = t; };
@@ -218,7 +224,7 @@ function edit(it) {
     e.preventDefault();
     const wrong = ids.filter(check); if (wrong.length) return g(wrong[0]).focus();
     busy(g('save'), async () => {
-      const file = g('i-photo').files[0], s = sold();
+      const file = g('i-photo').files.length ? await pic : null, s = sold();
       const { sample, ...was } = it, row = { ...was, name: g('i-name').value.trim(), status: s ? 'sold' : 'stock', platform: s ? g('i-shop').value : '', sell_price: s ? num(g('i-sell').value) : null, sell_date: s ? g('i-sdate').value : null,
         buy_price: num(g('i-buy').value) ?? 0, buy_date: g('i-bdate').value || null, costs: num(g('i-cost').value) ?? 0, proof: g('i-proof').checked, note: g('i-note').value.trim(), receipt_path: drop ? null : it.receipt_path ?? null };
       const again = force; force = false; g('ef-e').hidden = g('fix').hidden = true;
@@ -257,6 +263,13 @@ dlg.addEventListener('close', () => {
   dlg.innerHTML = ''; dlg.oninput = dlg.onclick = null; if (opener?.isConnected) opener.focus();
 });
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
+// A kiválasztott képet rögtön a memóriába olvassuk, mert a telefon később már nem mindig adja oda.
+async function hold(file) {
+  for (let n = 0; ; n++) {
+    try { return new Blob([await file.arrayBuffer()], { type: file.type }); }
+    catch (e) { console.error(e); if (n === 4) throw Error('Ezt a képet nem sikerült beolvasni. Válaszd ki újra.'); await new Promise(ok => setTimeout(ok, 250)); }
+  }
+}
 async function shrink(file) {
   let img; try { img = await createImageBitmap(file); } catch { throw Error('Ezt a képet nem tudjuk megnyitni. JPG vagy PNG képet válassz.'); }
   const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
@@ -265,10 +278,15 @@ async function shrink(file) {
 }
 
 /* ---------- műveletek ---------- */
-const save = (blob, name) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('A letöltés elindult.'); };
+// true: a fájl elkészült (a böngészőnél: a letöltés elindult), false: a felhasználó meggondolta magát.
+const save = async (blob, name) => {
+  if (phone) { const { saved } = await phone('save', { name, type: blob.type || 'text/plain', data: (await toDataUrl(blob)).split(',')[1] ?? '' }); toast(saved ? 'A fájl elmentve.' : 'A fájl nem lett elmentve.'); return saved; }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('A letöltés elindult.'); return true;
+};
 const sure = (b, f) => { if (b.dataset.sure) return busy(b, f); b.dataset.sure = 1; b.textContent = 'Biztosan? Nem vonható vissza'; };
 const DO = {
-  close: () => leave(), first: () => edit({ status: 'sold' }), stock: () => edit({ status: 'stock' }), account: () => auth('up'), print: () => print(),
+  close: () => leave(), first: () => edit({ status: 'sold' }), stock: () => edit({ status: 'stock' }), account: () => auth('up'), print: b => phone ? busy(b, () => phone('print', { name: `Eladási napló ${year}` })) : print(),
+  camera: () => { const i = $('#i-photo'); i.setAttribute('capture', 'environment'); i.click(); i.removeAttribute('capture'); },
   sample: b => busy(b, async () => {
     const y = today().slice(0, 4);
     for (const [k, [name, platform, buy_price, sell_price, costs, p]] of SAMPLES.entries()) { const d = `${y}-01-0${k + 1}`; await store.save({ name, platform, buy_price, sell_price, costs, proof: !!p, status: sell_price == null ? 'stock' : 'sold', sell_date: sell_price == null ? null : d > today() ? today() : d, note: 'Minta', sample: true }); }
@@ -276,21 +294,21 @@ const DO = {
   }),
   unsample: b => busy(b, async () => { await store.drop(items.filter(isSample).map(i => i.id)); await load(); toast('A minták eltűntek, a saját tételeid megmaradtak.'); }),
   kind: b => busy(b, async () => { if (meta) await store.setMeta({ kind: b.dataset.k }); else await store.create(b.dataset.k); await load(); view.focus({ preventScroll: true }); }),
-  rescue: () => save(new Blob([store.damaged]), `eladasi-naplo-serult-${today()}.txt`),
+  rescue: b => busy(b, () => save(new Blob([store.damaged]), `eladasi-naplo-serult-${today()}.txt`)),
   fresh: b => sure(b, async () => { await store.clear(); await load(); }),
   empty: b => sure(b, async () => { await store.purge(() => true); await load(); toast('A lomtár üres.'); }),
-  xlsx: () => {
+  xlsx: b => busy(b, async () => {
     const s = summary(items, year, meta.kind), st = items.filter(i => i.status === 'stock');
-    save(xlsx([
+    await save(xlsx([
       { name: `Eladások ${year}`, widths: [12, 34, 22, 14, 14, 14, 14, 12, 12, 30], rows: [['Eladás napja', 'Tétel', 'Platform', 'Bevétel (Ft)', 'Vételár (Ft)', 'Költség (Ft)', 'Haszon (Ft)', 'Vétel napja', 'Igazolás', 'Megjegyzés'], ...s.sold.slice().sort((a, b) => a.sell_date.localeCompare(b.sell_date)).map(i => [i.sell_date, i.name, i.platform, i.sell_price, i.buy_price, i.costs, profit(i), i.buy_date, i.proof ? 'van' : 'nincs', i.note])] },
       { name: 'Összesítő', widths: [34, 18, 14], rows: [['Megnevezés', 'Összeg (Ft)', 'Darab'], ['Bevétel', s.revenue, s.count], ['Vételár', s.buy], ['Posta és egyéb költség', s.costs], ['Haszon', s.profit], ...[['Adózás szerinti jövedelem', s.income], ['Adóköteles jövedelem', s.base], ['Becsült szja', s.tax]].filter(x => x[1] != null), ...s.platforms.map(p => ['Platform: ' + p.name, p.revenue, p.count])] },
       { name: 'Készlet', widths: [34, 14, 14, 14, 30], rows: [['Tétel', 'Vételár (Ft)', 'Költség (Ft)', 'Vétel napja', 'Megjegyzés'], ...st.map(i => [i.name, i.buy_price, i.costs, i.buy_date, i.note])] },
     ]), `eladasi-naplo-${year}.xlsx`);
-  },
+  }),
   backup: b => busy(b, async () => {
-    const at = new Date().toISOString(), say = t => { if ($('#bout')) $('#bout').textContent = t; };
-    try { const d = await store.backup((n, all) => say(`Képek letöltése: ${n} / ${all}`)); save(new Blob([JSON.stringify({ app: 'eladasi-naplo', v: 2, at, ...d })], { type: 'application/json' }), `eladasi-naplo-mentes-${today()}.json`); } finally { say(''); }
-    if (store.local) { pref('mentes', at); render(); }
+    const at = new Date().toISOString(), say = t => { if ($('#bout')) $('#bout').textContent = t; }; let done;
+    try { const d = await store.backup((n, all) => say(`Képek letöltése: ${n} / ${all}`)); done = await save(new Blob([JSON.stringify({ app: 'eladasi-naplo', v: 2, at, ...d })], { type: 'application/json' }), `eladasi-naplo-mentes-${today()}.json`); } finally { say(''); }
+    if (store.local && done) { pref('mentes', at); render(); }
   }),
   restore: () => $('#bfile').click(),
   wipe: b => sure(b, async () => { await store.clear(); await load(); toast('Minden helyi adat törölve.'); }),
@@ -399,4 +417,6 @@ function offline(slow) {
   if (!slow) addEventListener('online', () => location.reload(), { once: true });
 }
 start().catch(e => { console.error(e); if (!navigator.onLine) return offline(); view.innerHTML = `<div class="empty"><h1>Nem sikerült betölteni</h1><p>${esc(why(e))}</p><button class="pri" data-do="again">Újratöltés</button></div>`; });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// A telefon Vissza gombja: előbb az űrlap, aztán a Napló lap, végül kilépés a háttérbe. A jogi oldalakról az alaphelyzet hoz vissza.
+if (phone) window.Capacitor.addListener('App', 'backButton', () => { if (dlg.open) leave(); else if (tab() !== 'naplo') location.replace('#naplo'); else phone('minimizeApp', {}, 'App'); });
+if (!phone && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

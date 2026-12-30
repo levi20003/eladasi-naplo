@@ -3,7 +3,7 @@ import { mergeBackup } from './merge.js';
 const KEY = 'eladasi-naplo-v1', DAYS = 30;
 const FIELDS = ['name', 'platform', 'status', 'buy_price', 'buy_date', 'sell_price', 'sell_date', 'costs', 'proof', 'receipt_path', 'note'];
 const pick = i => Object.fromEntries(FIELDS.map(f => [f, i[f] ?? (f === 'note' || f === 'platform' ? '' : f === 'proof' ? false : null)]));
-const toDataUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+export const toDataUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 const fromDataUrl = async u => (await fetch(u)).blob();
 const now = () => new Date().toISOString();
 const expired = i => Date.now() - Date.parse(i.deleted_at) > DAYS * 864e5;
